@@ -1,0 +1,11 @@
+numpy
+pandas
+matplotlib
+scipy
+openpyxl
+jupyter
+pytest
+# Mở rộng (tùy chọn)
+streamlit
+# Chỉ dùng để đối chiếu kết quả, KHÔNG dùng thay cho phần tự cài đặt
+statsmodels
