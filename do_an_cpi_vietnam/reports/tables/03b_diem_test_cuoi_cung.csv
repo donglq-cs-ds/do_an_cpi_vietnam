@@ -1,0 +1,4 @@
+horizon,Mô hình đã chốt,n,RMSE Test,RMSE Naive,RMSE SNaive,Benchmark tốt nhất,Giảm RMSE so với benchmark tốt nhất (%),MAE Test,corr (h=1),std_pred (h=1)
+1,AR(1)(w=36),46,0.386,0.451,0.496,Naive,14.455,0.297,0.036,0.092
+3,AR(1)(w=36),44,0.39,0.612,0.498,SNaive,21.755,0.288,0.036,0.092
+6,AR(1)(w=36),41,0.386,0.523,0.485,SNaive,20.374,0.287,0.036,0.092

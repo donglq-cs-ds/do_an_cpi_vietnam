@@ -1,0 +1,2 @@
+﻿Kịch bản,Mô hình,Tầm h,n,RMSE chuẩn,RMSE rò rỉ,% giảm RMSE ảo,MAE chuẩn,MAE rò rỉ,% giảm MAE ảo
+KB1 – Global Scaling,AR(1)(w=36),1,46,0.3861,0.3861,0.0,0.2971,0.2971,0.0

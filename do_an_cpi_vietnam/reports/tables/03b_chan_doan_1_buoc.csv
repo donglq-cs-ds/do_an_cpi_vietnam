@@ -1,0 +1,7 @@
+model,tap,n,mean,std,skew,excess_kurt,mean_t,mean_p,acf_lag1,acf_bound,n_lag_exceed,lb_Q,lb_p,ok_mean,ok_acf,ok_lb,white_noise
+AR(1)(w=36),Validation (h=1),36,-0.045,0.542,-0.171,0.983,-0.502,0.619,-0.069,0.327,1,9.64,0.647,True,True,True,True
+AR(1)(w=36),Test (h=1),46,0.026,0.389,0.448,0.072,0.452,0.653,0.171,0.289,1,14.488,0.271,True,True,True,True
+Naive,Validation (h=1),36,-0.039,0.656,-0.078,1.104,-0.358,0.722,-0.17,0.327,0,9.573,0.653,True,True,True,True
+Naive,Test (h=1),46,0.005,0.456,-0.444,0.522,0.068,0.946,-0.15,0.289,1,16.772,0.158,True,True,True,True
+SNaive,Validation (h=1),36,-0.018,0.764,0.028,0.11,-0.144,0.886,0.183,0.327,1,18.037,0.115,True,True,True,True
+SNaive,Test (h=1),46,0.011,0.501,0.016,-0.109,0.147,0.884,0.25,0.289,1,18.168,0.111,True,True,True,True

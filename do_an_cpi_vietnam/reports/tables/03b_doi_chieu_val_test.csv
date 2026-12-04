@@ -1,0 +1,4 @@
+Tầm h,Mô hình,RMSE Val,RMSE Test,Test/Val,Benchmark tốt nhất – Val,Benchmark tốt nhất – Test,Giảm RMSE – Val (%),Giảm RMSE – Test (%)
+1,AR(1)(w=36),0.537,0.386,0.719,0.648,0.451,17.138,14.455
+3,AR(1)(w=36),0.551,0.39,0.707,0.733,0.498,24.758,21.755
+6,AR(1)(w=36),0.402,0.386,0.959,0.679,0.485,40.751,20.374

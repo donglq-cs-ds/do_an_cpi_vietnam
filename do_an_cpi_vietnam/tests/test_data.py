@@ -148,3 +148,24 @@ def test_real_data_matches_saved_clean_csv():
     built = build_clean_dataset(XLSX, CSV)
     saved = pd.read_csv(CLEAN, parse_dates=["date"])
     pd.testing.assert_frame_equal(built, saved, check_dtype=False)
+
+
+# ------------------------------------------------------------------ load_clean_cpi
+def test_load_clean_cpi_sets_date_index(tmp_path):
+    from cpi_forecast.data import load_clean_cpi
+
+    p = tmp_path / "clean.csv"
+    pd.DataFrame(
+        {
+            "date": ["2020-01-01", "2020-02-01"],
+            "year": [2020, 2020],
+            "month": [1, 2],
+            "cpi_prev100": [100.5, 100.2],
+            "cpi_pct": [0.5, 0.2],
+            "cpi_index": [100.5, 100.7],
+        }
+    ).to_csv(p, index=False)
+    df = load_clean_cpi(p)
+    assert isinstance(df.index, pd.DatetimeIndex) and df.index.name == "date"
+    assert df.index.freqstr == "MS"
+    assert df["cpi_pct"].tolist() == [0.5, 0.2]

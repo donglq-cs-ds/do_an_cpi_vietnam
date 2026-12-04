@@ -1,0 +1,7 @@
+giai đoạn,test,H0,stat,p_value,lags,n,ket_luan
+Toàn chuỗi 2006–2026,ADF,có nghiệm đơn vị (không dừng),-7.303,0.0,0,249,dừng (bác bỏ H0)
+Toàn chuỗi 2006–2026,KPSS,dừng quanh một mức,0.93,0.01,8,250,KHÔNG dừng (bác bỏ H0)
+2006–2012,ADF,có nghiệm đơn vị (không dừng),-4.105,0.001,0,83,dừng (bác bỏ H0)
+2006–2012,KPSS,dừng quanh một mức,0.067,0.1,4,84,chưa bác bỏ được 'dừng'
+2013–2026,ADF,có nghiệm đơn vị (không dừng),-9.854,0.0,1,164,dừng (bác bỏ H0)
+2013–2026,KPSS,dừng quanh một mức,0.072,0.1,5,166,chưa bác bỏ được 'dừng'

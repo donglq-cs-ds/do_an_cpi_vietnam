@@ -85,6 +85,17 @@ def to_index(cpi_prev100: pd.Series, base: float = 100.0) -> pd.Series:
     return (base * (cpi_prev100 / 100).cumprod()).round(2)
 
 
+# ------------------------------------------------------- đọc bảng đã làm sạch
+def load_clean_cpi(path) -> pd.DataFrame:
+    """Đọc data/processed/cpi_vietnam_clean.csv, `date` làm chỉ mục (tần suất đầu tháng 'MS').
+
+    Dùng ở các notebook từ 02 trở đi.
+    """
+    df = pd.read_csv(Path(path), parse_dates=["date"]).set_index("date")
+    df.index.freq = "MS"
+    return df
+
+
 # ------------------------------------------------------------------ gọi gọn
 def build_clean_dataset(xlsx_path, csv_path, expected_rows=None) -> pd.DataFrame:
     """Đọc -> làm sạch -> thêm cpi_pct, cpi_index. Trả về bảng 6 cột như cpi_vietnam_clean.csv."""

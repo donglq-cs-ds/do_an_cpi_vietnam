@@ -1,0 +1,7 @@
+model,tap,n,mean,std,skew,excess_kurt,mean_t,mean_p,acf_lag1,acf_bound,n_lag_exceed,lb_Q,lb_p,ok_mean,ok_acf,ok_lb,white_noise
+AR(1)(w=36),"Train (h=1, 2009–2019)",132,-0.03,0.474,0.148,1.501,-0.732,0.466,0.063,0.171,2,22.072,0.037,True,False,False,False
+AR(1)(w=36),Validation (h=1),36,-0.045,0.542,-0.171,0.983,-0.502,0.619,-0.069,0.327,1,9.64,0.647,True,True,True,True
+Naive,"Train (h=1, 2009–2019)",132,0.016,0.513,-0.41,1.253,0.353,0.725,-0.104,0.171,3,36.901,0.0,True,False,False,False
+Naive,Validation (h=1),36,-0.039,0.656,-0.078,1.104,-0.358,0.722,-0.17,0.327,0,9.573,0.653,True,True,True,True
+SNaive,"Train (h=1, 2009–2019)",132,-0.101,0.962,-0.591,2.557,-1.202,0.231,0.731,0.171,9,164.593,0.0,True,False,False,False
+SNaive,Validation (h=1),36,-0.018,0.764,0.028,0.11,-0.144,0.886,0.183,0.327,1,18.037,0.115,True,True,True,True
