@@ -1,5 +1,9 @@
-"""(Mở rộng) Dashboard tương tác bằng Streamlit. Chạy: streamlit run app/streamlit_app.py"""
-import streamlit as st
+"""Chạy dashboard từ đường dẫn cũ."""
+import runpy
+import sys
+from pathlib import Path
 
-st.title("Dự báo CPI hàng tháng của Việt Nam")
-st.info("TODO: hiển thị chuỗi CPI, chọn mô hình/tầm dự báo, xem MAE/MAPE.")
+dashboard = Path(__file__).resolve().parents[1] / "dashboard_codex"
+if str(dashboard) not in sys.path:
+    sys.path.insert(0, str(dashboard))
+runpy.run_path(str(dashboard / "streamlit_app.py"))

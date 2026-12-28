@@ -90,6 +90,17 @@ results = pd.DataFrame(rows)
 official = results.target_date == target
 data_table(results[official], "Dự báo tại kỳ hạn chính thức. Sai số bằng thực tế trừ dự báo.")
 caption("Dấu gạch ngang biểu thị tháng chưa có thực tế. Sai số dương nghĩa là mô hình dự báo thấp.")
+export = results.copy()
+export.insert(0, "origin", origin)
+export.insert(1, "horizon", h)
+export["official"] = official
+st.download_button(
+    "Tải dự báo và sai số (CSV)",
+    export.to_csv(index=False, date_format="%Y-%m").encode("utf-8-sig"),
+    file_name=f"CPI_{origin:%Y-%m}_h{h}.csv",
+    mime="text/csv",
+    on_click="ignore",
+)
 if h > 1:
     with st.expander(f"Các bước trung gian từ 1 đến {h-1}"):
         data_table(results[~official], "Đường dự báo trước kỳ hạn đích, chỉ để minh họa các bước đệ quy.")

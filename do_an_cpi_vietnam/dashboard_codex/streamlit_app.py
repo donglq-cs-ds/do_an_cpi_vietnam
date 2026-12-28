@@ -22,7 +22,7 @@ groups = {
     "ỨNG DỤNG": [("forecast", "Demo dự báo", "online_prediction")],
 }
 page = st.navigation({
-    group: [st.Page(f"app_pages/{key}.py", title=title, icon=f":material/{icon}:",
+    group: [st.Page(APP / "app_pages" / f"{key}.py", title=title, icon=f":material/{icon}:",
                     url_path=key, default=key == "overview") for key, title, icon in items]
     for group, items in groups.items()
 }, expanded=True)

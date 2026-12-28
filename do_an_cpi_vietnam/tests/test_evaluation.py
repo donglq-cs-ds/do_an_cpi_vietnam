@@ -199,7 +199,7 @@ def test_compare_models_same_origins_for_all_models(y):
 
 def test_pivot_and_best_by_horizon(y):
     # Chuỗi tăng đều 1 đơn vị/tháng: OLS khớp hoàn hảo, Naive luôn sai ~h
-    models = {"Naive": get_model("naive")[0], "OLS": get_model("ols_trend")[0]}
+    models = {"Naive": get_model("naive")[0], "OLS": get_model("tslm", seasonal_months=())[0]}
     summary, _ = compare_models(y, models, first_origin=15, end=25, horizons=(1, 3, 6))
     wide = pivot_metric(summary, "MAE")
     assert list(wide.index) == ["Naive", "OLS"] and list(wide.columns) == [1, 3, 6]
@@ -209,7 +209,7 @@ def test_pivot_and_best_by_horizon(y):
 
 
 def test_default_metric_is_rmse(y):
-    models = {"Naive": get_model("naive")[0], "OLS": get_model("ols_trend")[0]}
+    models = {"Naive": get_model("naive")[0], "OLS": get_model("tslm", seasonal_months=())[0]}
     summary, _ = compare_models(y, models, first_origin=15, end=25, horizons=(1, 3, 6))
     assert pivot_metric(summary).equals(pivot_metric(summary, "RMSE"))
     assert best_by_horizon(summary).equals(best_by_horizon(summary, "RMSE"))
