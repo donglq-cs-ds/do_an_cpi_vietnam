@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="184" height="36" viewBox="0 0 184 36">
+  <rect width="36" height="36" rx="9" fill="#1D4ED8"/>
+  <path d="M8 25V18M15 25V13M22 25V19M29 25V9" stroke="#fff" stroke-opacity=".48" stroke-width="3"/>
+  <path d="m7 16 8-6 7 5 7-9" fill="none" stroke="white" stroke-linecap="round" stroke-linejoin="round" stroke-width="2.4"/>
+  <text x="47" y="25" font-family="Arial,sans-serif" font-size="21" font-weight="bold" fill="#0F172A">CPI Việt Nam</text>
+</svg>
