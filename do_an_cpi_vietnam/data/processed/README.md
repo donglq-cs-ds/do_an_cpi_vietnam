@@ -1,7 +1,5 @@
-# Dữ liệu đã xử lý (nộp kèm đồ án)
+# Dữ liệu đã xử lý
 
-Dự kiến các file đầu ra:
+Notebook 01 tạo lại cpi_vietnam_clean.csv gồm 370 tháng (01/1996–10/2026), gốc 12/1995 = 100. Xem [từ điển dữ liệu](../../docs/tu_dien_du_lieu.md).
 
-- `cpi_monthly_clean.csv` – chuỗi CPI đã làm sạch (từ 01_data_cleaning)
-- `cpi_monthly_pct.csv` – chuỗi tỷ lệ thay đổi % theo tháng
-- `train.csv`, `val.csv`, `test.csv` – chia tuần tự theo thời gian
+NB03a chia train.csv (01/1996–12/2016, 252 tháng), val.csv (01/2017–12/2021, 60 tháng) và test.csv (01/2022–10/2026, 58 tháng).

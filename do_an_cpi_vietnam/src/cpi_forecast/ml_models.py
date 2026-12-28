@@ -17,7 +17,10 @@ def make_estimator(family,params):
 
 def ml_forecast(history,h,*,family,window,feature_set,params,first_month=1):
     y=np.asarray(history,float)
-    if len(y)<window or h<1: raise ValueError('Không đủ lịch sử hoặc h không hợp lệ')
+    # Expanding bắt đầu từ tháng đầu của lịch sử khả dụng tại điểm gốc.
+    if window is None:
+        window = len(y)
+    if window <= 12 or len(y)<window or h<1: raise ValueError('Không đủ lịch sử hoặc h không hợp lệ')
     used=y[-window:]
     month=(first_month-1+len(y)-window)%12+1
     X,target=supervised(used,month,feature_set)
@@ -35,7 +38,8 @@ def candidate_grid():
     grids={'Ridge':[{'alpha':a} for a in (.1,1.,10.)], 'SVR':[{'C':c,'epsilon':.1} for c in (.1,1.,10.)], 'RF':[{'max_depth':d,'min_samples_leaf':l} for d,l in product((3,5),(3,5))]}
     out={}
     for family,ps in grids.items():
-        for w,f,p in product((36,60,120),('F1','F2'),ps):
-            name=f'{family}(w={w},{f},'+','.join(f'{k}={v:g}' for k,v in p.items())+')'
+        for w,f,p in product((36,60,120,None),('F1','F2'),ps):
+            label = 'Expanding' if w is None else str(w)
+            name=f'{family}(w={label},{f},'+','.join(f'{k}={v:g}' for k,v in p.items())+')'
             out[name]=dict(family=family,window=w,feature_set=f,params=p)
     return out

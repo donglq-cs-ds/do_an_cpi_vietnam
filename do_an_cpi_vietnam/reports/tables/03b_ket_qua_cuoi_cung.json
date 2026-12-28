@@ -1,45 +1,47 @@
 {
   "1": {
-    "model": "AR(1)(w=36)",
+    "model": "AR(1,12)(w=120)",
     "key": "ar",
     "params": {
       "lags": [
-        1
+        1,
+        12
       ],
-      "window": 36
+      "window": 120
     },
-    "n_test": 46,
-    "test_RMSE": 0.3861,
-    "val_RMSE": 0.5367,
-    "test_MAE": 0.2971,
-    "val_MAE": 0.3791,
-    "test_corr_h1": 0.0356,
+    "n_test": 58,
+    "test_RMSE": 0.3565,
+    "val_RMSE": 0.4897,
+    "test_MAE": 0.2788,
+    "val_MAE": 0.3639,
+    "test_corr_h1": 0.247,
     "benchmark_tot_nhat": "Naive",
-    "benchmark_RMSE": 0.4513,
-    "giam_RMSE_so_voi_benchmark_%": 14.5,
+    "benchmark_RMSE": 0.4422,
+    "giam_RMSE_so_voi_benchmark_%": 19.4,
     "beats_benchmark": true,
-    "spec_sha256_16": "e7403b9054f670cf"
+    "spec_sha256_16": "30d5f115a6ab07e8"
   },
   "3": {
-    "model": "AR(1)(w=36)",
-    "key": "ar",
+    "model": "TSLM_seas(w=60)",
+    "key": "tslm",
     "params": {
-      "lags": [
-        1
+      "seasonal_months": [
+        1,
+        2
       ],
-      "window": 36
+      "window": 60
     },
-    "n_test": 44,
-    "test_RMSE": 0.3896,
-    "val_RMSE": 0.5512,
-    "test_MAE": 0.2879,
-    "val_MAE": 0.3752,
-    "test_corr_h1": 0.0356,
+    "n_test": 56,
+    "test_RMSE": 0.3619,
+    "val_RMSE": 0.52,
+    "test_MAE": 0.2804,
+    "val_MAE": 0.376,
+    "test_corr_h1": 0.3271,
     "benchmark_tot_nhat": "SNaive",
-    "benchmark_RMSE": 0.4979,
-    "giam_RMSE_so_voi_benchmark_%": 21.8,
+    "benchmark_RMSE": 0.4985,
+    "giam_RMSE_so_voi_benchmark_%": 27.4,
     "beats_benchmark": true,
-    "spec_sha256_16": "e7403b9054f670cf"
+    "spec_sha256_16": "30d5f115a6ab07e8"
   },
   "6": {
     "model": "AR(1)(w=36)",
@@ -50,16 +52,16 @@
       ],
       "window": 36
     },
-    "n_test": 41,
-    "test_RMSE": 0.386,
-    "val_RMSE": 0.4023,
-    "test_MAE": 0.2866,
-    "val_MAE": 0.2931,
-    "test_corr_h1": 0.0356,
+    "n_test": 53,
+    "test_RMSE": 0.3695,
+    "val_RMSE": 0.5069,
+    "test_MAE": 0.283,
+    "val_MAE": 0.3745,
+    "test_corr_h1": 0.0378,
     "benchmark_tot_nhat": "SNaive",
-    "benchmark_RMSE": 0.4848,
-    "giam_RMSE_so_voi_benchmark_%": 20.4,
+    "benchmark_RMSE": 0.4929,
+    "giam_RMSE_so_voi_benchmark_%": 25.0,
     "beats_benchmark": true,
-    "spec_sha256_16": "e7403b9054f670cf"
+    "spec_sha256_16": "30d5f115a6ab07e8"
   }
 }

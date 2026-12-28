@@ -133,10 +133,12 @@ def test_to_index_custom_base():
 
 # ----------------------------------------------- tích hợp với dữ liệu thật (nếu có)
 @pytest.mark.skipif(not (XLSX.exists() and CSV.exists()), reason="chưa có dữ liệu gốc trong data/raw")
-def test_real_data_has_250_clean_rows():
-    df = build_clean_dataset(XLSX, CSV, expected_rows=250)
-    assert df.shape == (250, 6)
-    assert df["date"].min() == pd.Timestamp("2006-01-01")
+def test_real_data_has_370_clean_rows():
+    df = build_clean_dataset(XLSX, CSV, expected_rows=370)
+    assert df.shape == (370, 6)
+    assert df["date"].min() == pd.Timestamp("1996-01-01")
+    assert df.loc[0, ["cpi_prev100", "cpi_pct", "cpi_index"]].tolist() == [100.88, 0.88, 100.88]
+    assert df.loc[119:120, "cpi_index"].tolist() == [149.91, 151.70]
     assert df["date"].max() == pd.Timestamp("2026-10-01")
 
 

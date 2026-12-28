@@ -12,7 +12,7 @@ def plot_two_series(index_series, pct_series, save_path=None):
     """Vẽ song song cpi_index (xu hướng dài hạn) và cpi_pct (dao động quanh 0)."""
     fig, axes = plt.subplots(2, 1, figsize=(11, 6.5), sharex=True)
     axes[0].plot(index_series.index, index_series.values, lw=1.4, color="tab:red")
-    axes[0].set_title("cpi_index: mức giá tích lũy (12/2005 = 100)")
+    axes[0].set_title("cpi_index: mức giá tích lũy (12/1995 = 100)")
     axes[1].plot(pct_series.index, pct_series.values, lw=1)
     axes[1].axhline(0, color="gray", lw=0.8)
     axes[1].set_title("cpi_pct: % thay đổi so với tháng trước")
@@ -29,7 +29,7 @@ def plot_seasonal_boxplot(s, save_path=None):
     ax.boxplot(data, showmeans=True)
     ax.set_xticklabels(MONTH_LABELS)
     ax.axhline(0, color="gray", lw=0.8)
-    ax.set_title("cpi_pct theo tháng trong năm (2006–2026)")
+    ax.set_title("cpi_pct theo tháng trong năm (1996–2026)")
     ax.set_ylabel("% so với tháng trước")
     fig.tight_layout()
     if save_path:

@@ -261,3 +261,11 @@ def test_fitted_at_t_ignores_values_from_t_onwards(name, params):
     changed = y.copy()
     changed[t:] += 100.0                      # phá hoại mọi giá trị từ t trở đi
     assert fit(y)[t] == pytest.approx(fit(changed)[t])
+
+
+def test_expanding_mean_uses_only_observed_months():
+    forecast, fitted = get_model("ma", window=None)
+    y = np.array([1., 3., 8., 100.])
+    np.testing.assert_allclose(fitted(y), [np.nan, 1., 2., 4.])
+    np.testing.assert_allclose(forecast(y[:3], 6), np.full(6, 4.))
+    np.testing.assert_allclose(forecast(y, 1), [28.])

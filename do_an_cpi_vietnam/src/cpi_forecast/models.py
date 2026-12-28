@@ -4,7 +4,7 @@ Quy ước chung cho mọi hàm dự báo:
     forecast_fn(history, h, **tham_số) -> mảng độ dài h (dự báo bước 1..h)
 `history` chỉ chứa dữ liệu ĐẾN thời điểm gốc, hàm không có cách nào nhìn thấy tương lai.
 
-Tham số `window` (SES, TSLM, AR): chỉ dùng `window` tháng gần nhất của history để ước lượng
+Tham số `window` (MA, SES, TSLM, AR): chỉ dùng `window` tháng gần nhất của history để ước lượng
 (cửa sổ trượt); window=None dùng toàn bộ history.
 
 Hàm `*_fitted(y, ...)` trả về giá trị khớp trong mẫu (cùng độ dài với y, NaN ở đầu chuỗi
@@ -77,18 +77,20 @@ def seasonal_naive_fitted(y, m: int = 12) -> np.ndarray:
 
 
 # ---------- 3. Moving Average ----------
-def moving_average_forecast(history, h: int, window: int = 12) -> np.ndarray:
-    """y_hat_{n+k} = trung bình `window` tháng gần nhất (dự báo phẳng cho mọi k)."""
+def moving_average_forecast(history, h: int, window: int | None = 12) -> np.ndarray:
+    """Trung bình cửa sổ gần nhất, hoặc toàn bộ lịch sử nếu window=None."""
     y, h = _as_1d(history), _check_h(h)
-    if window < 1 or window > len(y):
-        raise ValueError(f"window phải trong [1, {len(y)}], nhận {window}.")
-    return np.full(h, y[-window:].mean())
+    used, _ = _tail(y, window)
+    return np.full(h, used.mean())
 
 
-def moving_average_fitted(y, window: int = 12) -> np.ndarray:
+def moving_average_fitted(y, window: int | None = 12) -> np.ndarray:
     y = _as_1d(y)
     n = len(y)
     out = np.full(n, np.nan)
+    if window is None:
+        out[1:] = np.cumsum(y[:-1]) / np.arange(1, n)
+        return out
     if window < 1:
         raise ValueError("window phải >= 1.")
     if n > window:
@@ -174,7 +176,7 @@ def tslm_forecast(history, h: int, window=None, seasonal_months=(), first_month:
     """Hồi quy theo thời gian trên `window` tháng gần nhất rồi kéo dài ra h bước.
 
     seasonal_months=() : TSLM thuần (chỉ xu hướng);  (1, 2) : thêm biến giả tháng 1 và 2.
-    first_month: tháng lịch của history[0] (dữ liệu CPI bắt đầu 01/2006 nên mặc định là 1).
+    first_month: tháng lịch của history[0] (dữ liệu CPI bắt đầu 01/1996 nên mặc định là 1).
     """
     y, h = _as_1d(history), _check_h(h)
     used, start = _tail(y, window)

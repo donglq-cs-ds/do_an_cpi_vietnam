@@ -1,14 +1,4 @@
-"""Đọc, làm sạch và chuẩn hóa dữ liệu CPI Việt Nam (Bước 1).
-
-Luồng chính (xem notebooks/01_data_cleaning.ipynb):
-
-    wide, extra = load_raw(xlsx, csv)          # đọc 2 file gốc
-    df = clean_cpi(wide, extra)                # đổi bảng rộng -> dài, nối, tạo date, kiểm tra
-    df["cpi_pct"] = to_pct_change(df["cpi_prev100"])
-    df["cpi_index"] = to_index(df["cpi_prev100"])
-
-hoặc gọi gọn: df = build_clean_dataset(xlsx, csv)
-"""
+"""Chuẩn hóa CPI tháng với mốc 12/1995 = 100 bằng build_clean_dataset."""
 from pathlib import Path
 
 import pandas as pd
@@ -47,12 +37,27 @@ def standardize_extra(extra: pd.DataFrame) -> pd.DataFrame:
 
 
 # -------------------------------------------------------------------- làm sạch
-def clean_cpi(wide: pd.DataFrame, extra: pd.DataFrame, expected_rows=None) -> pd.DataFrame:
-    """Hợp nhất 2 nguồn -> bảng sạch (date, year, month, cpi_prev100), sắp xếp theo thời gian.
+def load_imf(path) -> pd.DataFrame:
+    """Đọc tỷ lệ thay đổi tháng, giữ độ chính xác gốc để nhân dồn."""
+    raw = pd.read_csv(path)
+    series = raw[raw["SERIES_CODE"] == "VNM.CPI._T.SRP_POP_PCH_PA_PT.M"]
+    dates = pd.date_range("1996-01", "2005-12", freq="MS")
+    months = dates.strftime("%Y-M%m")
+    if len(series) != 1 or not months.isin(raw.columns).all():
+        raise ValueError("Cần đúng một chuỗi CPI tháng IMF đủ 120 tháng 1996–2005")
+    rates = series[months].iloc[0].to_numpy(dtype=float)
+    return pd.DataFrame(dict(year=dates.year, month=dates.month, cpi_prev100=100 + rates))
+
+
+def clean_cpi(wide: pd.DataFrame, extra: pd.DataFrame, expected_rows=None, *, imf=None) -> pd.DataFrame:
+    """Hợp nhất các nguồn -> bảng sạch (date, year, month, cpi_prev100), sắp xếp theo thời gian.
 
     `date` là ngày 1 của tháng. Gọi `validate_cpi` ở cuối; lỗi thì raise ValueError.
     """
-    df = pd.concat([wide_to_long(wide), standardize_extra(extra)], ignore_index=True)
+    parts = [wide_to_long(wide), standardize_extra(extra)]
+    if imf is not None:
+        parts.insert(0, imf)
+    df = pd.concat(parts, ignore_index=True)
     df["date"] = pd.to_datetime(dict(year=df["year"], month=df["month"], day=1))
     df = df.sort_values("date").reset_index(drop=True)
     df = df[["date", "year", "month", "cpi_prev100"]]
@@ -97,10 +102,13 @@ def load_clean_cpi(path) -> pd.DataFrame:
 
 
 # ------------------------------------------------------------------ gọi gọn
-def build_clean_dataset(xlsx_path, csv_path, expected_rows=None) -> pd.DataFrame:
+def build_clean_dataset(xlsx_path, csv_path, expected_rows=None, *, imf_path=None) -> pd.DataFrame:
     """Đọc -> làm sạch -> thêm cpi_pct, cpi_index. Trả về bảng 6 cột như cpi_vietnam_clean.csv."""
     wide, extra = load_raw(xlsx_path, csv_path)
-    df = clean_cpi(wide, extra, expected_rows=expected_rows)
+    if imf_path is None:
+        imf_path = Path(xlsx_path).with_name("cpi_1996_2005_imf.csv")
+    df = clean_cpi(wide, extra, expected_rows=expected_rows, imf=load_imf(imf_path))
     df["cpi_pct"] = to_pct_change(df["cpi_prev100"])
     df["cpi_index"] = to_index(df["cpi_prev100"])
+    df["cpi_prev100"] = df["cpi_prev100"].round(2)
     return df

@@ -1,13 +1,9 @@
-"""Thí nghiệm rò rỉ dữ liệu (Bước 5): chuẩn hóa / làm mượt TOÀN BỘ chuỗi trước khi chia tập.
+"""Ba kịch bản đối chứng về rò rỉ dữ liệu trong NB04.
 
-Hai kịch bản cố tình sai quy trình (chỉ dùng để đối chứng, KHÔNG dùng để dự báo thật):
-    1. Global Scaling      : StandardScaler (mean, std) tính trên cả 250 tháng, gồm cả Test.
-    2. Look-ahead Smoothing: trung bình trượt tâm (center=True) trên cả 250 tháng, dùng cả
-                             y_{t+1}, y_{t+2}, ... của tương lai.
-Cả hai dùng lại đúng `compare_models` / `rolling_origin` của quy trình chuẩn, chỉ khác ở
-CHUỖI ĐẦU VÀO, nên mọi chênh lệch sai số đều do rò rỉ gây ra.
-
-Thước đo: RMSE (tiêu chí chính) và MAE (song hành); MAPE đã bỏ vì `cpi_pct` dao động quanh 0.
+KB1 chuẩn hóa trên toàn chuỗi, kể cả Test, rồi nghịch đảo dự báo.
+KB2 giữ dự báo từ đầu vào trượt tâm và thay đổi đích chấm giữa chuỗi mượt và CPI gốc.
+KB3 so sánh trượt tâm với trượt chỉ dùng quan sát đã có, cùng chấm trên CPI gốc.
+Các nhánh nhìn trước chỉ dùng cho thí nghiệm. Tất cả dùng đánh giá cuốn chiếu.
 """
 from typing import Callable, Mapping, Tuple
 

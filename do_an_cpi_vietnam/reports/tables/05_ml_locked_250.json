@@ -1,0 +1,170 @@
+{
+  "RF_1": {
+    "beats_benchmarks": true,
+    "family": "RF",
+    "horizon": 1,
+    "model": "RF(w=120,F2,max_depth=3,min_samples_leaf=3)",
+    "passes_corr_filter": true,
+    "spec": {
+      "family": "RF",
+      "feature_set": "F2",
+      "params": {
+        "max_depth": 3,
+        "min_samples_leaf": 3
+      },
+      "window": 120
+    },
+    "val_MAE": 0.36549676492285943,
+    "val_RMSE": 0.5182729542298928,
+    "val_corr_h1": 0.26855393643529873
+  },
+  "RF_3": {
+    "beats_benchmarks": true,
+    "family": "RF",
+    "horizon": 3,
+    "model": "RF(w=120,F1,max_depth=3,min_samples_leaf=3)",
+    "passes_corr_filter": true,
+    "spec": {
+      "family": "RF",
+      "feature_set": "F1",
+      "params": {
+        "max_depth": 3,
+        "min_samples_leaf": 3
+      },
+      "window": 120
+    },
+    "val_MAE": 0.3819994349611195,
+    "val_RMSE": 0.5358713794099265,
+    "val_corr_h1": 0.25736007121915433
+  },
+  "RF_6": {
+    "beats_benchmarks": true,
+    "family": "RF",
+    "horizon": 6,
+    "model": "RF(w=120,F2,max_depth=5,min_samples_leaf=5)",
+    "passes_corr_filter": true,
+    "spec": {
+      "family": "RF",
+      "feature_set": "F2",
+      "params": {
+        "max_depth": 5,
+        "min_samples_leaf": 5
+      },
+      "window": 120
+    },
+    "val_MAE": 0.3175676691084221,
+    "val_RMSE": 0.40160422875566104,
+    "val_corr_h1": 0.21293802019940827
+  },
+  "Ridge_1": {
+    "beats_benchmarks": true,
+    "family": "Ridge",
+    "horizon": 1,
+    "model": "Ridge(w=60,F2,alpha=10)",
+    "passes_corr_filter": true,
+    "spec": {
+      "family": "Ridge",
+      "feature_set": "F2",
+      "params": {
+        "alpha": 10.0
+      },
+      "window": 60
+    },
+    "val_MAE": 0.4077264476978885,
+    "val_RMSE": 0.5238967989201386,
+    "val_corr_h1": 0.40298511835689943
+  },
+  "Ridge_3": {
+    "beats_benchmarks": true,
+    "family": "Ridge",
+    "horizon": 3,
+    "model": "Ridge(w=60,F2,alpha=10)",
+    "passes_corr_filter": true,
+    "spec": {
+      "family": "Ridge",
+      "feature_set": "F2",
+      "params": {
+        "alpha": 10.0
+      },
+      "window": 60
+    },
+    "val_MAE": 0.42685404453579506,
+    "val_RMSE": 0.5497012146732217,
+    "val_corr_h1": 0.40298511835689943
+  },
+  "Ridge_6": {
+    "beats_benchmarks": true,
+    "family": "Ridge",
+    "horizon": 6,
+    "model": "Ridge(w=120,F2,alpha=10)",
+    "passes_corr_filter": true,
+    "spec": {
+      "family": "Ridge",
+      "feature_set": "F2",
+      "params": {
+        "alpha": 10.0
+      },
+      "window": 120
+    },
+    "val_MAE": 0.2684019004655472,
+    "val_RMSE": 0.35390656180186797,
+    "val_corr_h1": 0.343485129392417
+  },
+  "SVR_1": {
+    "beats_benchmarks": true,
+    "family": "SVR",
+    "horizon": 1,
+    "model": "SVR(w=120,F2,C=0.1,epsilon=0.1)",
+    "passes_corr_filter": true,
+    "spec": {
+      "family": "SVR",
+      "feature_set": "F2",
+      "params": {
+        "C": 0.1,
+        "epsilon": 0.1
+      },
+      "window": 120
+    },
+    "val_MAE": 0.3809716001710285,
+    "val_RMSE": 0.5369603665884558,
+    "val_corr_h1": 0.13437627549426173
+  },
+  "SVR_3": {
+    "beats_benchmarks": true,
+    "family": "SVR",
+    "horizon": 3,
+    "model": "SVR(w=120,F2,C=0.1,epsilon=0.1)",
+    "passes_corr_filter": true,
+    "spec": {
+      "family": "SVR",
+      "feature_set": "F2",
+      "params": {
+        "C": 0.1,
+        "epsilon": 0.1
+      },
+      "window": 120
+    },
+    "val_MAE": 0.37083977803993917,
+    "val_RMSE": 0.53599829542705,
+    "val_corr_h1": 0.13437627549426173
+  },
+  "SVR_6": {
+    "beats_benchmarks": true,
+    "family": "SVR",
+    "horizon": 6,
+    "model": "SVR(w=120,F2,C=0.1,epsilon=0.1)",
+    "passes_corr_filter": true,
+    "spec": {
+      "family": "SVR",
+      "feature_set": "F2",
+      "params": {
+        "C": 0.1,
+        "epsilon": 0.1
+      },
+      "window": 120
+    },
+    "val_MAE": 0.3035482579329462,
+    "val_RMSE": 0.3902708375941746,
+    "val_corr_h1": 0.13437627549426173
+  }
+}
