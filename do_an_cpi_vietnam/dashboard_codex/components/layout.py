@@ -33,5 +33,5 @@ def note(body):
     st.markdown(f":material/lightbulb: :gray[{body}]", width="stretch")
 
 
-SOURCE = ("Cục Thống kê (NSO) công bố bảng V1101 cho giai đoạn 2006–2025. "
-          "Thông cáo hằng tháng bổ sung số liệu từ tháng 1 đến tháng 10/2026.")
+SOURCE = ("Chuỗi IMF (IMF.STA:CPI) cho 01/1996–12/2005, bảng V1101 của Cục Thống kê (NSO) cho 2006–2025 "
+          "và thông cáo hằng tháng của NSO cho tháng 1 đến tháng 10/2026.")

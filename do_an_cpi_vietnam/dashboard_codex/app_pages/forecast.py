@@ -5,7 +5,7 @@ from components.charts import ACTUAL, bar, comparison
 from components.filters import choose, horizon, models
 from components.layout import caption, header, note, section
 from components.tables import data_table, display_model
-from core.data_loader import dataset, split_data
+from core.data_loader import dataset, split_data, stat_lock
 from core.forecasting import MODELS, run_demo
 
 header("Demo dự báo", "Ước lượng mức thay đổi CPI so với tháng trước từ lịch sử có tại tháng gốc.")
@@ -38,7 +38,9 @@ visible = history.tail(window)
 with st.expander("Nguyên tắc dự báo đệ quy"):
     st.markdown("Mỗi mô hình dùng cửa sổ riêng kết thúc ở tháng gốc. Lựa chọn 12, 24 hoặc 36 tháng "
                 "chỉ thay đổi phần lịch sử trên biểu đồ. Số liệu thực tế sau mốc gốc chỉ dùng để đối chiếu.")
-    st.markdown(f"Giữ cấu hình đã khóa cho h = {h} tháng. Với AR và các mô hình học máy, dự báo ở mỗi bước "
+    st.markdown(f"Giữ cấu hình đã khóa cho h = {h} tháng. Thống kê là cấu hình thắng của chương 5–6 ở kỳ hạn này "
+                f"({display_model(stat_lock()[h]['model'])}) nên có thể khác nhau giữa các kỳ hạn. "
+                "Với mô hình tự hồi quy và các mô hình học máy, dự báo ở mỗi bước "
                 "thay cho giá trị chưa biết khi tạo đầu vào bước sau. Naive lặp lại giá trị cuối, "
                 f"SNaive dùng giá trị cùng tháng năm trước. Chỉ bước {h} là kỳ hạn đích chính thức.")
 lock_date = split_data().val.index[-1]
@@ -106,4 +108,4 @@ if h > 1:
         data_table(results[~official], "Đường dự báo trước kỳ hạn đích, chỉ để minh họa các bước đệ quy.")
 with st.expander("Cấu hình và cách đọc kết quả"):
     data_table(configs, "Cấu hình đã áp dụng và yêu cầu lịch sử tối thiểu theo mô hình.")
-    caption("T là số tháng của cửa sổ. Kết quả ở một tháng gốc chỉ dùng để minh họa quy trình cuốn chiếu.")
+    caption("T là số tháng của cửa sổ. Cửa sổ mở rộng dùng toàn bộ lịch sử đến tháng gốc. Kết quả ở một tháng gốc chỉ dùng để minh họa quy trình cuốn chiếu.")

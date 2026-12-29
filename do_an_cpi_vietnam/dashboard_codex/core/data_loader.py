@@ -6,12 +6,13 @@ import numpy as np
 import pandas as pd
 import streamlit as st
 
-from core import ARTIFACTS, DATA, TABLES
-from cpi_forecast.data import load_clean_cpi, validate_cpi, to_index, to_pct_change
+from core import ARTIFACTS, DATA, ROOT, TABLES
+from cpi_forecast.data import load_clean_cpi, load_imf, validate_cpi, to_index, to_pct_change
 from cpi_forecast.split import Split, verify_split
 
 HORIZONS = (1, 3, 6)
-SIZES = {"train": 168, "val": 36, "test": 46}
+SIZES = {"train": 252, "val": 60, "test": 58}
+IMF = ROOT / "data" / "raw" / "cpi_1996_2005_imf.csv"
 FAMILIES = ("Ridge", "SVR", "RF")
 
 
@@ -22,13 +23,21 @@ def require(condition, message):
 
 def validate_dataset(df):
     validate_cpi(df.reset_index(), expected_rows=sum(SIZES.values()))
-    require(df.index.equals(pd.date_range("2006-01", "2026-10", freq="MS")),
-            "Tháng phải liên tục, tăng dần từ 01/2006 đến 10/2026.")
+    require(df.index.equals(pd.date_range("1996-01", "2026-10", freq="MS")),
+            "Tháng phải liên tục, tăng dần từ 01/1996 đến 10/2026.")
     require(np.isfinite(df.to_numpy(dtype=float)).all(), "Dữ liệu có ô thiếu hoặc không hữu hạn.")
     require((df.year == df.index.year).all() and (df.month == df.index.month).all(),
             "Năm hoặc tháng không khớp với cột ngày.")
-    require(np.allclose(df.cpi_pct, to_pct_change(df.cpi_prev100)) and
-            np.allclose(df.cpi_index, to_index(df.cpi_prev100)), "Hai biến CPI không khớp với chỉ số gốc.")
+    imf = load_imf(IMF)
+    imf_dates = pd.to_datetime(dict(year=imf["year"], month=imf["month"], day=1))
+    imf_prev = pd.Series(imf["cpi_prev100"].to_numpy(), index=imf_dates)
+    require(np.allclose(df.loc[imf_dates, "cpi_prev100"], imf_prev.round(2), atol=1e-12, rtol=0),
+            "Giai đoạn 1996–2005 không khớp dữ liệu gốc IMF sau khi làm tròn.")
+    raw_prev = df["cpi_prev100"].astype(float).copy()
+    raw_prev.loc[imf_dates] = imf_prev
+    require(np.allclose(df.cpi_pct, to_pct_change(raw_prev), atol=1e-12, rtol=0) and
+            np.allclose(df.cpi_index, to_index(raw_prev), atol=1e-12, rtol=0),
+            "Hai biến CPI không khớp với chỉ số gốc.")
 
 
 @st.cache_data(show_spinner=False, max_entries=2)
@@ -42,7 +51,7 @@ def _dataset(stamp):
 
 
 def dataset():
-    return _dataset((DATA / "cpi_vietnam_clean.csv").stat().st_mtime_ns)
+    return _dataset(((DATA / "cpi_vietnam_clean.csv").stat().st_mtime_ns, IMF.stat().st_mtime_ns))
 
 
 @st.cache_data(show_spinner=False)
@@ -61,7 +70,7 @@ def table(name, folder=TABLES):
 
 def split_data():
     parts = Split(*(table(key, DATA).set_index("date").cpi_pct for key in SIZES))
-    require(tuple(map(len, parts)) == tuple(SIZES.values()), "Kích thước tập phải là 168 / 36 / 46.")
+    require(tuple(map(len, parts)) == tuple(SIZES.values()), "Kích thước tập phải là 252 / 60 / 58.")
     verify_split(parts)
     require(pd.concat(parts).equals(dataset().cpi_pct), "Các tập đã lưu không khớp với chuỗi CPI sạch.")
     return parts
@@ -72,8 +81,22 @@ def read_json(name):
 
 
 def stat_lock():
-    saved = read_json("03a_mo_hinh_da_chot")
+    raw = (TABLES / "03a_mo_hinh_da_chot.json").read_bytes()
+    saved = json.loads(raw)
+    # 03b ghi mã băm trên Windows. Git có thể đổi CRLF thành LF khi checkout.
+    digest = sha256(raw.replace(b"\r\n", b"\n").replace(b"\n", b"\r\n")).hexdigest()[:16]
+    result = read_json("03b_ket_qua_cuoi_cung")
     require(set(saved) == set(map(str, HORIZONS)), "Thiếu kỳ hạn trong khóa thống kê.")
+    for h in HORIZONS:
+        cfg = saved[str(h)]
+        require({"model", "key", "params", "beats_benchmarks", "val_corr_h1"}.issubset(cfg),
+                f"Thiếu trường thông tin trong khóa thống kê ở h={h}.")
+        tested = result[str(h)]
+        require(tested["spec_sha256_16"] == digest
+                and all(tested[key] == cfg[key] for key in ("model", "key", "params")),
+                f"Khóa 03a không khớp kết quả Test 03b ở h={h}.")
+        require(cfg["beats_benchmarks"] and cfg["val_corr_h1"] > 0,
+                f"Cấu hình khóa h={h} không thỏa điều kiện chọn.")
     return {h: saved[str(h)] for h in HORIZONS}
 
 
@@ -89,6 +112,7 @@ def ml_lock():
 
 def check_forecasts(fc, target, names, horizons=HORIZONS):
     """Kiểm tra cả tháng gốc, tháng đích, biến thực tế và số phép dự báo mỗi nhóm."""
+    require(fc[["model", "horizon"]].notna().all().all(), "Thiếu mô hình hoặc kỳ hạn.")
     groups = fc.groupby(["model", "horizon"], sort=False)
     require(set(groups.groups) == {(n, h) for n in names for h in horizons},
             "Thiếu hoặc thừa cấu hình hay kỳ hạn trong bảng dự báo.")
@@ -104,4 +128,11 @@ def check_forecasts(fc, target, names, horizons=HORIZONS):
 
 
 def artifact(name):
-    return table(name, ARTIFACTS)
+    df = table(name, ARTIFACTS)
+    if name == "04_leakage_forecasts":
+        test = split_data().test
+        require(pd.DatetimeIndex(df["target_date"]).equals(test.index)
+                and np.allclose(df["y_true"], test, atol=1e-12, rtol=0)
+                and df["horizon"].eq(1).all(),
+                "Bảng rò rỉ đã cũ hoặc không khớp tập Test.")
+    return df

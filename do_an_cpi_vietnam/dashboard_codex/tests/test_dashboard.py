@@ -13,9 +13,10 @@ from components.charts import bar, tracking_scatter
 from components.tables import display_model
 from core.data_loader import (FAMILIES, HORIZONS, artifact, check_forecasts, dataset,
                               ml_lock, split_data, stat_lock, table, validate_dataset)
-from core.experiments import candidates, experiment, scores, supplementary
+from core.experiments import candidates, experiment, ml_validation_tracking, scores, supplementary, train_errors
 from core.forecasting import MODELS, run_demo
 from core.leakage import published
+from cpi_forecast.diagnostics import residual_report
 from cpi_forecast.evaluation import mae, rmse
 from cpi_forecast.ml_models import candidate_grid
 
@@ -23,8 +24,8 @@ from cpi_forecast.ml_models import candidate_grid
 class DashboardChecks(unittest.TestCase):
     def test_sample(self):
         df = dataset()
-        self.assertEqual(len(df), 250)
-        self.assertEqual(tuple(map(len, split_data())), (168, 36, 46))
+        self.assertEqual(len(df), 370)
+        self.assertEqual(tuple(map(len, split_data())), (252, 60, 58))
         for bad in [df.iloc[::-1], df.drop(df.index[1]), pd.concat([df, df.tail(1)])]:
             with self.assertRaises(ValueError):
                 validate_dataset(bad)
@@ -34,7 +35,7 @@ class DashboardChecks(unittest.TestCase):
             validate_dataset(missing)
 
     def test_horizons(self):
-        for phase, expected in [("validation", [36, 34, 31]), ("test", [46, 44, 41])]:
+        for phase, expected in [("validation", [60, 58, 55]), ("test", [58, 56, 53])]:
             for ml in [False, True]:
                 fc = experiment(phase, ml)
                 n = fc.groupby(["model", "horizon"]).size().unstack()
@@ -47,20 +48,21 @@ class DashboardChecks(unittest.TestCase):
 
     def test_locks_and_validation(self):
         grid = candidate_grid()
-        self.assertEqual(len(grid), 60)
+        self.assertEqual(len(grid), 80)
         stat = experiment("validation")
         self.assertEqual(set(stat.model), set(candidates()))
         saved = table("03a_diem_validation").set_index("model")
-        self.assertEqual(len(saved), 14)
+        self.assertEqual(len(saved), 26)
         r = scores(stat, 1)["corr"]
         ml = table("05_validation_scores")
         ml_r = ml[ml.horizon == 1].set_index("model")["corr"]
         for h in HORIZONS:
             s = scores(stat, h)
             for metric in ("RMSE", "MAE"):
-                np.testing.assert_allclose(s[metric], saved.loc[s.index, f"{metric} h={h}"], atol=.000501)
+                np.testing.assert_allclose(s[metric], saved.loc[s.index, f"{metric} h={h}"], atol=1e-12, rtol=0)
             winner = s.loc[r > 0, "RMSE"].idxmin()
             self.assertEqual(winner, stat_lock()[h]["model"])
+            self.assertLess(s.at[winner, "RMSE"], s.loc[["Naive", "SNaive"], "RMSE"].min())
             self.assertAlmostEqual(s.at[winner, "RMSE"], stat_lock()[h]["val_RMSE"], places=4)
             for f in FAMILIES:
                 lock = ml_lock()[f"{f}_{h}"]
@@ -71,9 +73,6 @@ class DashboardChecks(unittest.TestCase):
                 self.assertEqual(grid[lock["model"]], lock["spec"])
 
     def test_published_scores(self):
-        reference = {"Naive": [.451319, .612397, .522520], "SNaive": [.496050, .497896, .484778],
-                     "AR(1)(w=36)": [.386082, .389576, .386011], "Ridge": [.346343, .371003, .358822],
-                     "SVR": [.358322, .381802, .382931], "RF": [.345669, .375214, .383284]}
         for phase in ("validation", "test"):
             ml = experiment(phase, ml=True)
             saved = table(f"05_{phase}_scores")
@@ -82,15 +81,52 @@ class DashboardChecks(unittest.TestCase):
                 cols = ["RMSE", "MAE", "corr", "std_pred", "n"]
                 official = saved[saved.horizon == h].set_index("model")
                 np.testing.assert_allclose(s[cols], official.loc[s.index, cols], atol=1e-12, rtol=0)
+                # Dòng Thống kê trong 05 dùng cấu hình đã khóa riêng cho từng kỳ hạn.
+                name = stat_lock()[h]["model"]
+                stat = scores(experiment(phase), h)
+                np.testing.assert_allclose(stat.loc[["Naive", "SNaive", name], cols],
+                                           s.loc[["Naive", "SNaive", "Thống kê"], cols], atol=1e-12, rtol=0)
                 if phase == "test":
-                    stat = scores(experiment("test"), h)
-                    np.testing.assert_allclose(stat[cols], s.loc[stat.index, cols], atol=1e-12, rtol=0)
-                    for name, values in reference.items():
-                        self.assertAlmostEqual(s.at[name, "RMSE"], values[HORIZONS.index(h)], places=6)
+                    gain = 100 * (1 - official.RMSE / official.at["Thống kê", "RMSE"])
+                    np.testing.assert_allclose(gain, official.gain_vs_stat_pct, atol=1e-12, rtol=0)
+
+    def test_ml_tracking_uses_one_step_of_selected_stat_model(self):
+        saved = table("03a_diem_validation").set_index("model")
+        published = table("05_validation_scores")
+        for h, cfg in stat_lock().items():
+            tracking = ml_validation_tracking(published, h)
+            row = saved.loc[cfg["model"]]
+            actual = tracking.loc["Thống kê", ["corr", "std_pred", "RMSE", "MAE"]]
+            expected = row[["corr (h=1)", "std_pred (h=1)", "RMSE h=1", "MAE h=1"]]
+            np.testing.assert_allclose(actual, expected, atol=1e-12, rtol=0)
+            ml = published[published.horizon == 1].set_index("model").drop(index="Thống kê")
+            pd.testing.assert_frame_equal(tracking.drop(index="Thống kê"), ml)
+
+    def test_one_step_residuals(self):
+        train = split_data().train
+        frames = {"Validation": experiment("validation"), "Test": experiment("test")}
+        for source in ("03a_chan_doan_phan_du", "03b_chan_doan_1_buoc"):
+            for row in table(source).itertuples():
+                phase = row.tap.split()[0]
+                if phase == "Train":
+                    errors = train_errors(train, row.model)
+                    self.assertTrue(errors.index.equals(train.index[120:]))
+                else:
+                    fc = frames[phase]
+                    errors = fc.loc[(fc.model == row.model) & (fc.horizon == 1), "error"]
+                report = residual_report(errors)
+                for key in ("n", "n_lag_exceed", "white_noise"):
+                    self.assertEqual(report[key], getattr(row, key))
+                for key in ("mean_p", "acf_bound", "lb_Q", "lb_p"):
+                    self.assertAlmostEqual(report[key], getattr(row, key), delta=0.000500001)
 
     def test_leakage(self):
         d = artifact("04_leakage_forecasts")
-        self.assertEqual(len(d), 46)
+        self.assertEqual(len(d), 58)
+        self.assertTrue(pd.DatetimeIndex(d.target_date).equals(split_data().test.index))
+        clean = experiment("test")
+        h1 = clean[(clean.horizon == 1) & (clean.model == stat_lock()[1]["model"])]
+        np.testing.assert_allclose(d[["y_true", "y_pred"]], h1[["y_true", "y_pred"]], atol=1e-12, rtol=0)
         self.assertTrue((d.origin_date + pd.offsets.MonthBegin() == d.target_date).all())
         pairs = {"Chuẩn": ("y_true", "y_pred"), "Chuẩn hóa toàn chuỗi": ("y_true", "scaled")}
         for w in (12, 24):
@@ -111,18 +147,17 @@ class DashboardChecks(unittest.TestCase):
         self.assertEqual(paths.columns.tolist(), ["Naive"])
         self.assertEqual(len(messages), 5)
         self.assertTrue(run_demo(y.iloc[:11], 1, ["SNaive"])[0].empty)
-        self.assertTrue(run_demo(y.iloc[:35], 1, ["AR(1)"])[0].empty)
+        self.assertTrue(run_demo(y.iloc[:119], 1, ["Thống kê"])[0].empty)
         self.assertTrue(run_demo(y.iloc[:59], 1, ["Ridge"])[0].empty)
-        self.assertTrue(run_demo(y.iloc[:119], 1, ["SVR", "RF"])[0].empty)
+        self.assertTrue(run_demo(y.iloc[:119], 6, ["SVR"])[0].empty)
         fc = experiment("test", ml=True)
         for h in HORIZONS:
-            history = y.iloc[:204]
+            history = y.iloc[:312]
             paths, configs, messages = run_demo(history, h, MODELS)
             self.assertFalse(messages)
             ref = fc[(fc.origin_date == history.index[-1]) & (fc.horizon == h)].set_index("model")
             for name in MODELS:
-                key = stat_lock()[h]["model"] if name == "AR(1)" else name
-                self.assertAlmostEqual(paths[name].iloc[-1], ref.at[key, "y_pred"], places=10)
+                self.assertAlmostEqual(paths[name].iloc[-1], ref.at[name, "y_pred"], places=10)
             for f in FAMILIES:
                 self.assertEqual(configs.set_index("model").at[f, "Cấu hình áp dụng"], ml_lock()[f"{f}_{h}"]["model"])
         future, _, _ = run_demo(y, 6, MODELS)
@@ -132,17 +167,17 @@ class DashboardChecks(unittest.TestCase):
 
     def test_supplementary_is_separate(self):
         before = experiment("test")
-        additional = supplementary(dataset().cpi_pct, 204, "MA(24)", 3, False)
-        self.assertEqual(len(additional), 44)
+        additional = supplementary(dataset().cpi_pct, 312, "MA(Expanding)", 3, False)
+        self.assertEqual(len(additional), 56)
         self.assertFalse(before.model.isin(additional.model).any())
         pd.testing.assert_frame_equal(before, experiment("test"))
 
     def test_common_target_months(self):
         fc = experiment("validation")
-        months = pd.date_range("2020-06", "2022-12", freq="MS")
+        months = pd.date_range("2017-06", "2021-12", freq="MS")
         common = fc[fc.target_date.isin(months)]
-        self.assertEqual(len(months), 31)
-        self.assertTrue(common.groupby(["model", "horizon"]).target_date.nunique().eq(31).all())
+        self.assertEqual(len(months), 55)
+        self.assertTrue(common.groupby(["model", "horizon"]).target_date.nunique().eq(55).all())
         for metric in ("RMSE", "MAE"):
             saved = table(f"03a_{metric.lower()}_cung_tap_thang_dich").set_index("model")
             for h in HORIZONS:
@@ -171,7 +206,7 @@ class DashboardChecks(unittest.TestCase):
         with patch("components.charts.show") as show, patch("components.charts.st.markdown"):
             for h in HORIZONS:
                 rows = saved[saved.horizon == h].set_index("model")
-                gains = rows.gain_vs_AR_pct
+                gains = rows.gain_vs_stat_pct
                 for subset in (gains, gains[gains < 0], gains[gains > 0], gains[gains == 0]):
                     bar(subset, "Giảm RMSE", "gain", "%", 2)
                     fig = show.call_args.args[0]

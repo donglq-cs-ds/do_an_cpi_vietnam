@@ -10,7 +10,7 @@ COLUMNS = {
     **STATS, "date": "Tháng", "year": "Năm", "month": "Tháng trong năm",
     "cpi_pct": "Thay đổi (%)", "cpi_index": "Chỉ số tích lũy", "cpi_prev100": "Tháng trước = 100",
     "model": "Mô hình", "horizon": "Kỳ hạn", "n": "Số tháng", "corr": "Pearson r",
-    "std_pred": "ĐLC dự báo", "std_true": "ĐLC thực tế", "gain_vs_AR_pct": "Giảm RMSE so với AR(1) (%)",
+    "std_pred": "ĐLC dự báo", "std_true": "ĐLC thực tế", "gain_vs_stat_pct": "Giảm RMSE so với Thống kê (%)",
     "target_date": "Tháng đích", "origin_date": "Tháng gốc", "error": "Sai số (điểm %)",
     "y_true": "Thực tế (%)", "y_pred": "Dự báo (%)", "lag": "Độ trễ", "acf": "ACF",
     "bound": "Ngưỡng", "exceeds": "Vượt ngưỡng", "tap": "Tập", "mean_t": "Thống kê t",
@@ -22,15 +22,21 @@ COLUMNS = {
 }
 
 
+def _window(value):
+    return f"{value}T" if value.isdigit() else "mở rộng"
+
+
 def display_model(name):
     if name == "RF":
         return "Random Forest"
     name = name.replace("TSLM_pure", "TSLM").replace("TSLM_seas", "TSLM mùa vụ")
-    name = re.sub(r"^MA\((\d+)\)", r"MA · \1T", name)
+    name = re.sub(r"^MA\((\d+|Expanding)\)", lambda m: f"MA · {_window(m.group(1))}", name)
     name = name.replace("SNaive (m=12)", "SNaive · 12T")
     name = name.replace("max_depth=", "sâu ").replace("min_samples_leaf=", "lá ≥ ")
     name = name.replace("alpha=", "α=").replace("epsilon=", "ε=")
-    return re.sub(r"\(w=(\d+)(,.*)?\)$", r" · \1T\2", name).replace(",", ", ")
+    name = re.sub(r"\(w=(\d+|Expanding)(,.*)?\)$",
+                  lambda m: f" · {_window(m.group(1))}{m.group(2) or ''}", name)
+    return name.replace(",", ", ")
 
 
 def descriptive_table(frame, alt):

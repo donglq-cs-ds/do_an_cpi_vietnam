@@ -1,4 +1,6 @@
 """Quy ước màu, trục và chú giải thống nhất cho Plotly."""
+import re
+
 import plotly.graph_objects as go
 import streamlit as st
 
@@ -11,19 +13,32 @@ ACTUAL = "Thực tế"
 PCT = "Thay đổi CPI (%)"
 POINTS = "Điểm phần trăm"
 COLORS = {
-    ACTUAL: INK, "AR(1)": "#2563EB", "Ridge": "#059669", "SVR": "#EA580C",
+    ACTUAL: INK, "Thống kê": "#2563EB", "Ridge": "#059669", "SVR": "#EA580C",
     "Random Forest": "#7C3AED", "RF": "#7C3AED", "Naive": "#64748B", "SNaive": "#94A3B8",
     "Rò rỉ": RED, "Dự báo chuẩn": "#2563EB", "Chỉ quá khứ": TEAL, "Chuỗi mượt": "#A16207",
-    "MA(24)": "#0E7490", "MA(36)": "#0D9488", "SES(w=24)": "#B45309", "SES(w=36)": "#C2410C",
-    "TSLM_pure(w=24)": "#9333EA", "TSLM_pure(w=36)": "#6D28D9", "TSLM_seas(w=24)": "#BE185D",
-    "TSLM_seas(w=36)": "#A21CAF", "AR(1,12)(w=24)": "#4D7C0F", "AR(1,12)(w=36)": "#15803D",
 }
+# Màu theo họ mô hình. Cửa sổ dài hơn được pha nhạt hơn để phân biệt cùng một họ.
+FAMILY_COLORS = {
+    "AR(1,12)": "#15803D", "AR(1)": "#2563EB", "TSLM_seas": "#BE185D", "TSLM_pure": "#6D28D9",
+    "SES": "#C2410C", "MA": "#0D9488", "Ridge": "#059669", "SVR": "#EA580C", "RF": "#7C3AED",
+}
+WINDOW_TINT = {"36": 0, "60": .22, "120": .42, "Expanding": .6}
+
+
+def _tint(hue, amount):
+    rgb = [int(hue[i:i+2], 16) for i in (1, 3, 5)]
+    return "#" + "".join(f"{round(c + (255-c)*amount):02X}" for c in rgb)
 
 
 def color(name):
     if name in COLORS:
         return COLORS[name]
-    return next((v for k, v in COLORS.items() if name.startswith(k)), BLUE)
+    family = next((k for k in FAMILY_COLORS if name.startswith(k)), None)
+    if family is None:
+        return BLUE
+    found = re.search(r"w=(\d+|Expanding)|^MA\((\d+|Expanding)\)", name)
+    window = (found.group(1) or found.group(2)) if found else None
+    return _tint(FAMILY_COLORS[family], WINDOW_TINT.get(window, 0))
 
 
 def show(fig, alt, height=345, legend=False, unified=False, key=None):
@@ -65,7 +80,7 @@ def comparison(frame, alt, key, origin=None):
         hue = color(name)
         i = count.get(hue, 0)
         count[hue] = i+1
-        dashed = name in ("Naive", "Rò rỉ", "SNaive", "Chuỗi mượt") or "(w=24)" in name
+        dashed = name in ("Naive", "Rò rỉ", "SNaive", "Chuỗi mượt")
         dash = ("dash", "dot", "dashdot")[i % 3] if dashed or i else "solid"
         if name == "SNaive":
             dash = "dot"

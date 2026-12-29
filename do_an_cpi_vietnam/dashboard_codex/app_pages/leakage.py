@@ -3,13 +3,15 @@ import streamlit as st
 from components.charts import ACTUAL, RED, TEAL, bar, comparison
 from components.filters import choose
 from components.layout import caption, header, note, section, tabs
-from components.tables import data_table
-from core.data_loader import artifact, dataset, split_data, table, require
+from components.tables import data_table, display_model
+from core.data_loader import artifact, split_data, stat_lock, table, require
 from core.leakage import published
-from cpi_forecast.leakage import leaky_moving_average
 
-header("Rò rỉ dữ liệu", "Chương 7 · Đối chứng với AR(1), cửa sổ huấn luyện 36 tháng, dự báo trước 1 tháng trên Test.")
+lock = stat_lock()[1]
+header("Rò rỉ dữ liệu", f"Chương 7 · Đối chứng với {display_model(lock['model'])}, cấu hình thống kê khóa ở h = 1, "
+                         "dự báo trước 1 tháng trên Test.")
 summary = published()
+n_test = len(split_data().test)
 
 
 def plot(columns, key, alt):
@@ -29,12 +31,15 @@ def results(labels):
 
 def scaling():
     section("Chuẩn hóa trước khi chia tập")
-    plot({"scaled": "Rò rỉ"}, "global_scale", "Đường dự báo chuẩn và đường chuẩn hóa toàn chuỗi gần như trùng nhau.")
-    note("Hai đường dự báo trùng nhau ở độ chính xác hiển thị. Có thể ẩn từng đường bằng chú giải.")
+    plot({"scaled": "Rò rỉ"}, "global_scale", "Đường dự báo chuẩn và đường chuẩn hóa toàn chuỗi.")
+    fc = artifact("04_leakage_forecasts")
+    gap = (fc.y_pred - fc.scaled).abs().max()
+    note(f"Chênh lệch tuyệt đối lớn nhất giữa hai đường dự báo là {gap:.4f} điểm %. "
+         "Có thể ẩn từng đường bằng chú giải.")
     results(["Chuẩn", "Chuẩn hóa toàn chuỗi"])
     with st.expander("Vì sao điểm số ít thay đổi?"):
-        st.markdown("Chuẩn hóa dùng cả trung bình và độ lệch chuẩn tương lai. AR(1) có hệ số chặn gần như "
-                    "giữ nguyên dự báo sau khi đổi về thang gốc. Điểm số giống nhau vẫn có thể đi kèm rò rỉ.")
+        st.markdown("Chuẩn hóa dùng cả trung bình và độ lệch chuẩn tương lai. Mô hình tự hồi quy có hệ số chặn "
+                    "có thể giữ nguyên dự báo sau khi đổi về thang gốc. Điểm số giống nhau vẫn có thể đi kèm rò rỉ.")
 
 
 def long_window():
@@ -60,11 +65,13 @@ def short_window():
          f"Đối chứng quá khứ và cửa sổ tâm {w} tháng cùng chấm trên giá trị thực.")
     note(f"Cửa sổ tâm {w} tháng nhìn trước {w//2} tháng. Cả hai cách đều được chấm trên cùng chuỗi CPI gốc.")
     results(["Chuẩn", f"Quá khứ w={w}", f"Tâm w={w}"])
-    series = dataset().cpi_pct
-    past = leaky_moving_average(series, w, centered=False)
-    centered = leaky_moving_average(series, w, centered=True)
-    caption(f"Tương quan giữa hai tháng liền kề trên toàn mẫu là {series.autocorr():.4f} ở chuỗi gốc, "
-            f"{past.autocorr():.4f} khi chỉ dùng quá khứ và {centered.autocorr():.4f} với cửa sổ tâm. "
+    corr = table("04_tu_tuong_quan")
+    scope = corr.columns[1].split("(", 1)[-1].rstrip(")")
+    values = corr.set_index(corr.columns[0])[corr.columns[1]]
+    raw, past, centered = (values[k] for k in ("Chuỗi gốc (mốc chuẩn)", f"Làm mượt chỉ quá khứ, w={w}",
+                                               f"Làm mượt tâm, w={w}"))
+    caption(f"Tự tương quan bậc 1 tính trên {scope}, không phải toàn mẫu: {raw:.4f} ở chuỗi gốc, "
+            f"{past:.4f} khi chỉ dùng quá khứ và {centered:.4f} với cửa sổ tâm. "
             "Làm mượt có thể tăng tương quan ngay cả khi không nhìn trước.")
     section("Tách ảnh hưởng của việc nhìn trước")
     impact = table("04_kb3_tac_dong_nhin_truoc").set_index("Cửa sổ w").loc[w]
@@ -80,13 +87,16 @@ def synthesis():
     reduction = summary["Giảm RMSE (%)"].iloc[1:]
     colors = [TEAL if "Quá khứ" in name else RED for name in reduction.index]
     bar(reduction, "Các kịch bản đối chứng", "leak_summary", "%", 2, colors)
-    note("Mức giảm lớn nhất xuất hiện khi thay cả đích đánh giá bằng chuỗi mượt. "
-         "Hai đối chứng chỉ dùng quá khứ đều làm tăng RMSE.")
+    past = reduction[[n for n in reduction.index if "Quá khứ" in n]]
+    verdict = ("đều làm tăng RMSE" if (past < 0).all() else "có mức thay đổi RMSE "
+               + ", ".join(f"{n}: {v:+.2f}%" for n, v in past.items()))
+    note(f"Mức giảm lớn nhất là {reduction.max():.2f}% ở kịch bản {reduction.idxmax()}. "
+         f"Các đối chứng chỉ dùng quá khứ {verdict}.")
     results(None)
     section("Kiểm soát rò rỉ")
     st.markdown("Chia chuỗi theo thời gian. Tại mỗi tháng gốc, chỉ ước lượng phép biến đổi và mô hình trên "
                 "lịch sử đã biết. Tạo đặc trưng từ quá khứ và chấm dự báo trên biến mục tiêu gốc.")
-    caption("Kết quả chỉ áp dụng cho AR(1) trên 46 tháng đích ở h = 1. Nghiên cứu chưa kiểm định ý nghĩa của các chênh lệch.")
+    caption(f"Kết quả chỉ áp dụng cho {display_model(lock['model'])} trên {n_test} tháng đích ở h = 1. Nghiên cứu chưa kiểm định ý nghĩa của các chênh lệch.")
 
 
 tabs("leak_tabs", {"Chuẩn hóa toàn chuỗi": scaling, "Làm mượt tâm dài": long_window,

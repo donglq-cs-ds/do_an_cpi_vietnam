@@ -13,6 +13,33 @@ from cpi_forecast.eda import iqr_outliers
 header("Phân tích chuỗi thời gian", "Chương 4 · Xu hướng, mùa vụ và sự phụ thuộc theo thời gian của mức thay đổi CPI hằng tháng.")
 d = table("02_boc_tach").set_index("date")
 acf = table("02_acf").set_index("lag")
+TEST_LABELS = {"ADF": "nghiệm đơn vị", "KPSS": "tính dừng"}
+
+
+def lag_ranges(lags):
+    """Gộp các độ trễ liên tiếp thành chuỗi như 1–6, 12."""
+    out, lags = [], sorted(lags)
+    while lags:
+        end = 0
+        while end+1 < len(lags) and lags[end+1] == lags[end]+1:
+            end += 1
+        out.append(f"{lags[0]}–{lags[end]}" if end else str(lags[0]))
+        lags = lags[end+1:]
+    return ", ".join(out)
+
+
+def verdicts(frame):
+    """Tóm tắt kết luận ADF và KPSS ở mức 5% từ bảng 02 theo từng giai đoạn."""
+    parts = []
+    for test, meaning in TEST_LABELS.items():
+        rows = frame[frame.test == test]
+        rejected = rows.loc[rows.p_value < .05, "giai đoạn"].tolist()
+        kept = rows.loc[rows.p_value >= .05, "giai đoạn"].tolist()
+        text = f"{test} bác bỏ {meaning} ở {', '.join(rejected)}" if rejected else f"{test} không bác bỏ {meaning} ở mẫu nào"
+        if rejected and kept:
+            text += f" và chưa bác bỏ ở {', '.join(kept)}"
+        parts.append(text)
+    return ". ".join(parts) + "."
 
 
 def decomposition():
@@ -51,18 +78,23 @@ def correlation():
              ("Trễ vượt ngưỡng", f"{acf.exceeds.sum()}/{len(acf)}", "bar_chart")])
     acf_plot(acf.reset_index(), "series_acf", 320)
     with st.expander("Hệ số từng độ trễ và ngưỡng tham chiếu"):
-        data_table(acf.reset_index(), "Hệ số ACF và ngưỡng tin cậy ở các độ trễ từ 1 đến 24 tháng.")
-        st.markdown("Hai giới hạn xấp xỉ bằng ±1,96 / √n, với n là số quan sát của chuỗi.")
+        data_table(acf.reset_index(), f"Hệ số ACF và ngưỡng tin cậy ở các độ trễ từ {acf.index.min()} đến {acf.index.max()} tháng.")
+        st.markdown(f"Hai giới hạn xấp xỉ bằng ±1,96 / √n, với n = {len(d)} là số quan sát của chuỗi.")
 
 
 def stationarity():
     d = table("02_kiem_dinh_tinh_dung")
     section("Kiểm định ADF và KPSS")
-    d["p_value"] = d.p_value.map(lambda p: "< 0,001" if p == 0 else f"{p:.3f}")
-    data_table(d.drop(columns="H0"), "Kết luận ADF và KPSS ở mức ý nghĩa 5% cho toàn mẫu và hai giai đoạn.", 3)
-    caption("Bảng 02 làm tròn p đến ba chữ số. Với KPSS, 0,01 và 0,10 là các biên của bảng tra.")
-    note("ADF bác bỏ nghiệm đơn vị trong cả ba mẫu. KPSS bác bỏ tính dừng trên toàn chuỗi, "
-         "nhưng chưa bác bỏ trong từng giai đoạn. Mức trung bình có thể thay đổi giữa các giai đoạn.")
+    summary = verdicts(d)
+    # KPSS trả về biên của bảng tra khi p nằm ngoài khoảng nội suy.
+    kpss = d.test.eq("KPSS")
+    limits = d.p_value
+    d["p_value"] = limits.map(lambda p: "< 0,001" if p < .001 else f"{p:.3f}".replace(".", ","))
+    d.loc[kpss & limits.eq(.1), "p_value"] = "≥ 0,10"
+    d.loc[kpss & limits.eq(.01), "p_value"] = "≤ 0,01"
+    data_table(d.drop(columns="H0"), f"Kết luận ADF và KPSS ở mức ý nghĩa 5% cho toàn mẫu và {len(d)//2-1} giai đoạn.", 3)
+    caption("Giá trị p hiển thị đến ba chữ số thập phân. Với KPSS, 0,01 và 0,10 là các biên của bảng tra.")
+    note(summary + " Kết luận có thể khác nhau giữa các giai đoạn vì mức trung bình và độ biến động thay đổi theo thời gian.")
     with st.expander("Giả thuyết và mức ý nghĩa"):
         st.markdown("ADF đặt giả thuyết gốc là chuỗi có nghiệm đơn vị. KPSS đặt giả thuyết gốc là chuỗi dừng "
                     "quanh một mức. Cả hai dùng hằng số và mức ý nghĩa 5%.")
@@ -72,14 +104,18 @@ tabs("series_tabs", {"Phân rã chuỗi": decomposition, "Tự tương quan": co
 st.divider()
 section("Từ đặc trưng chuỗi đến lựa chọn mô hình")
 observed = d.observed
+exceeding = acf.index[acf.exceeds.astype(bool)].tolist()
+season = seasonal_indices(d)
+adf = table("02_kiem_dinh_tinh_dung")
 rows = [
-    ("Phụ thuộc ngắn hạn", f"ACF trễ 1 bằng {acf.at[1, 'acf']:.4f}. Các trễ 1–6 vượt ngưỡng.",
+    ("Phụ thuộc ngắn hạn", f"ACF trễ 1 bằng {acf.at[1, 'acf']:.4f}. Các trễ vượt ngưỡng: {lag_ranges(exceeding) or 'không có'}.",
      "Dùng Naive làm đối chứng, thử MA, SES và AR."),
-    ("Mùa vụ yếu", f"Độ mạnh {seasonal_strength(d):.3f}, ACF trễ 12 bằng {acf.at[12, 'acf']:.4f}. "
-     f"Tháng 2 có chỉ số mùa vụ {seasonal_indices(d).loc[2]:+.2f} điểm %.",
+    ("Mùa vụ", f"Độ mạnh {seasonal_strength(d):.3f}, ACF trễ 12 bằng {acf.at[12, 'acf']:.4f}. "
+     f"Tháng {season.idxmax()} có chỉ số mùa vụ cao nhất ({season.max():+.2f} điểm %), "
+     f"tháng {season.idxmin()} thấp nhất ({season.min():+.2f} điểm %).",
      "So sánh với SNaive, thử biến lịch hoặc độ trễ 12 tháng."),
-    ("Mức thay đổi theo giai đoạn", f"Độ mạnh xu hướng {trend_strength(d):.3f}. ADF và KPSS bất đồng trên toàn chuỗi.",
-     "Thử TSLM, SES và AR với cửa sổ trượt 24 hoặc 36 tháng. Chọn độ dài trên Validation."),
+    ("Mức thay đổi theo giai đoạn", f"Độ mạnh xu hướng {trend_strength(d):.3f}. {verdicts(adf)}",
+     "Thử TSLM, SES, MA và AR với cửa sổ trượt 36, 60, 120 tháng hoặc cửa sổ mở rộng. Chọn độ dài trên Validation."),
     ("Giá trị âm và bằng 0", f"{(observed < 0).sum()} tháng giảm giá, {(observed == 0).sum()} tháng đi ngang.",
      "Phân rã cộng. Đánh giá bằng MAE và RMSE, tránh MAPE."),
     ("Ngoại lệ và nhiễu", f"{len(iqr_outliers(observed))} tháng vượt ngưỡng IQR. Độ lệch chuẩn nhiễu {d.residual.std():.2f} điểm %.",

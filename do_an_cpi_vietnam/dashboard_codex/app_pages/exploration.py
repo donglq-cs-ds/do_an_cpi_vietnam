@@ -11,17 +11,18 @@ from cpi_forecast import eda
 
 header("Khám phá dữ liệu", "Chương 3–4 · Kiểm tra chuỗi CPI, phân phối và các tháng có biến động bất thường.")
 df = dataset()
+PERIODS = [(1996, 2005), (2006, 2012), (2013, 2019), (2020, df.index[-1].year)]
 
 
 def records():
     st.markdown(SOURCE)
     with st.expander("Quy trình tiền xử lý và từ điển dữ liệu"):
-        st.markdown("Chuyển bảng rộng thành mỗi tháng một dòng, chuẩn hóa năm và tháng, ghép số liệu năm 2026, "
+        st.markdown("Chuyển bảng rộng thành mỗi tháng một dòng, chuẩn hóa năm và tháng, ghép chuỗi IMF 1996–2005, bảng V1101 của NSO 2006–2025 và số liệu năm 2026, "
                     "sau đó sắp xếp và kiểm tra chuỗi liên tục. Giữ nguyên độ chính xác của dữ liệu gốc.")
         st.markdown("- **Tháng** được ghi theo ngày đầu tháng.\n"
                     "- **Chỉ số so với tháng trước** lấy tháng liền trước bằng 100.\n"
                     "- **Thay đổi (%)** bằng chỉ số này trừ 100, là đại lượng cần dự báo.\n"
-                    "- **Chỉ số tích lũy** nhân dồn tỷ lệ giá qua các tháng, lấy tháng 12/2005 bằng 100.")
+                    "- **Chỉ số tích lũy** nhân dồn tỷ lệ giá qua các tháng, lấy tháng 12/1995 bằng 100.")
     sub = df.iloc[month_range(df.index, "records")]
     gaps = pd.date_range(sub.index[0], sub.index[-1], freq="MS").difference(sub.index)
     metrics([("Số tháng", len(sub), "calendar_month"), ("Ô thiếu", int(sub.isna().sum().sum()), "rule"),
@@ -50,7 +51,7 @@ def descriptive():
     d = eda.describe_series(s)
     metrics([(STATS[k], f"{d[k]:.3f}", icon) for k, icon in
              [("mean", "functions"), ("std", "straighten"), ("min", "south"), ("max", "north")]])
-    axis = PCT if unit == "%" else "Chỉ số (12/2005 = 100)"
+    axis = PCT if unit == "%" else "Chỉ số (12/1995 = 100)"
     left, right = st.columns([3, 2])
     with left:
         section("Phân phối tần số")
@@ -102,9 +103,10 @@ def periods():
     note(f"Tháng {monthly['mean'].idxmax()} có mức tăng trung bình cao nhất ({monthly['mean'].max():.3f}%). "
          f"Tháng {monthly['mean'].idxmin()} có mức thấp nhất ({monthly['mean'].min():.3f}%).")
     section("Thay đổi trung bình theo giai đoạn (%)")
-    profile = eda.monthly_profile_by_period(s, [(2006, 2012), (2013, 2019), (2020, 2026)])
+    profile = eda.monthly_profile_by_period(s, PERIODS)
+    profile.columns = [f"{a}–{b}" if b < df.index[-1].year else f"{a}–{df.index[-1]:%m/%Y}" for a, b in PERIODS]
     profile.insert(0, "Toàn mẫu", monthly["mean"])
-    data_table(profile.rename_axis("Tháng").reset_index(), "Trung bình từng tháng của ba giai đoạn.", 3)
+    data_table(profile.rename_axis("Tháng").reset_index(), f"Trung bình từng tháng của {len(PERIODS)} giai đoạn.", 3)
     with st.expander("Thống kê chi tiết từng tháng"):
         data_table(monthly.rename_axis("Tháng").reset_index(), "Trung vị, độ phân tán và các tứ phân vị theo tháng.", 3)
     section("Tháng có biến động bất thường")

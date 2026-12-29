@@ -39,7 +39,7 @@ with st.container(border=True, gap="small"):
                  hovertemplate="%{x|%m/%Y} · %{y:.2f} " + unit + "<extra></extra>")
     fig = go.Figure(trace)
     dates(fig, len(s))
-    fig.update_yaxes(title=PCT if pct else "Chỉ số (12/2005 = 100)", nticks=6)
+    fig.update_yaxes(title=PCT if pct else "Chỉ số (12/1995 = 100)", nticks=6)
     if len(s) > 1 and s.max() != s.min():
         span = s.max() - s.min()
         fig.update_yaxes(range=[s.min()-.14*span, s.max()+.21*span])
@@ -55,13 +55,13 @@ with st.container(border=True, gap="small"):
              f"và đi ngang {int((s==0).sum())} tháng.")
     else:
         note(f"Chỉ số tích lũy từ {s.iloc[0]:.2f} điểm vào {s.index[0]:%m/%Y} đến "
-             f"{s.iloc[-1]:.2f} điểm vào {s.index[-1]:%m/%Y}. Gốc tháng 12/2005 bằng 100.")
+             f"{s.iloc[-1]:.2f} điểm vào {s.index[-1]:%m/%Y}. Gốc tháng 12/1995 bằng 100.")
 
 section("Quy trình nghiên cứu")
-steps = [("Chuẩn hóa", "Ghép dữ liệu theo tháng"), ("Khám phá", "Phân rã và kiểm định"),
+steps = [("Chuẩn hóa", "Ghép ba nguồn theo tháng"), ("Khám phá", "Phân rã và kiểm định"),
          ("Thực nghiệm", "So sánh và khóa cấu hình"), ("Dự báo", "Đối chiếu theo kỳ hạn")]
 for i, (col, (title, desc)) in enumerate(zip(st.columns(4), steps), 1):
     with col.container(gap="xxsmall"):
         st.markdown(f":blue-badge[0{i}] **{title}**" + ("  :material/arrow_forward:" if i < 4 else ""))
         caption(desc)
-caption(f"{SOURCE} Mỗi quan sát ghi mức thay đổi so với tháng trước (%) và chỉ số tích lũy (12/2005 = 100).")
+caption(f"{SOURCE} Mỗi quan sát ghi mức thay đổi so với tháng trước (%) và chỉ số tích lũy (12/1995 = 100).")

@@ -10,7 +10,7 @@ from core.data_loader import dataset, split_data
 from core.experiments import scores, supplementary
 
 
-def tracking(summary, actual, label, *, validation_key=None, test_bars=False):
+def tracking(summary, actual, label, *, validation_key=None, test_bars=False, r_label="Pearson r"):
     section(label)
     result = summary[["corr", "std_pred"]].copy()
     result["std_true"] = actual.std()
@@ -20,14 +20,15 @@ def tracking(summary, actual, label, *, validation_key=None, test_bars=False):
     if test_bars:
         left, right = st.columns(2)
         with left:
-            bar(result["corr"], "Tương quan Pearson", "ml_corr", "Hệ số r")
+            bar(result["corr"], r_label, "ml_corr", "Hệ số r")
         with right:
             bar(result.std_pred, "Độ lệch chuẩn dự báo", "ml_std", POINTS, reference=actual.std())
         caption(f"Đường đứt là độ lệch chuẩn thực tế của {len(actual)} tháng đích ({actual.std():.4f} điểm %).")
     details = st.expander("Bảng độ bám và độ lệch chuẩn") if validation_key or test_bars else st.container()
     with details:
-        data_table(result.rename_axis("model").reset_index(), label + " và mức dao động thực tế.")
-        caption("ĐLC là độ lệch chuẩn mẫu, tính bằng điểm phần trăm. Pearson r đo mức đồng biến với thực tế.")
+        data_table(result.rename(columns={"corr": r_label}).rename_axis("model").reset_index(),
+                   label + " và mức dao động thực tế.")
+        caption(f"ĐLC là độ lệch chuẩn mẫu, tính bằng điểm phần trăm. {r_label} đo mức đồng biến với thực tế.")
 
 
 def evaluation(fc, summary, names, h, key):
